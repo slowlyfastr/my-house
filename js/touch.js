@@ -1,5 +1,7 @@
 /* =========================================================
-   js/touch.js — Silnik dotyku Multi-Touch (Pointer Events)
+   js/touch.js — Silnik dotyku Multi-Touch (Pointer Events) v0.4
+   Obsługuje również natychmiastowe przechwycenie chwytu przy
+   wyjmowaniu przedmiotu z rączki Zosi lub Mai.
    ========================================================= */
 
 window.TocaDomek = window.TocaDomek || {};
@@ -25,37 +27,43 @@ window.TocaDomek = window.TocaDomek || {};
       window.addEventListener("pointercancel", this.handlePointerUp);
     }
 
+    beginDrag(el, itemRecord, e, forceMoved = false) {
+      for (const drag of this.activePointers.values()) {
+        if (drag.el === el) return;
+      }
+
+      try {
+        el.setPointerCapture(e.pointerId);
+      } catch (_) {}
+
+      el.classList.remove("boing");
+      el.classList.add("is-dragging");
+
+      const dragState = {
+        pointerId: e.pointerId,
+        el: el,
+        item: itemRecord,
+        startClientX: e.clientX,
+        startClientY: e.clientY,
+        startItemX: itemRecord.x,
+        startItemY: itemRecord.y,
+        moved: Boolean(forceMoved)
+      };
+
+      this.activePointers.set(e.pointerId, dragState);
+      this.applyTransform(el, itemRecord.x, itemRecord.y, 1.07);
+      this.onStartDrag(itemRecord, e);
+    }
+
     attachItem(el, itemRecord) {
       el.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "mouse" && e.button !== 0) return;
+        // Jeśli kliknięto w slot przedmiotu trzymanego w rączce, jego własny handler przejmie gest
+        if (e.target && e.target.closest && e.target.closest(".held-item-slot")) return;
+
         e.preventDefault();
         e.stopPropagation();
-
-        for (const drag of this.activePointers.values()) {
-          if (drag.el === el) return;
-        }
-
-        try {
-          el.setPointerCapture(e.pointerId);
-        } catch (_) {}
-
-        el.classList.remove("boing");
-        el.classList.add("is-dragging");
-
-        const dragState = {
-          pointerId: e.pointerId,
-          el: el,
-          item: itemRecord,
-          startClientX: e.clientX,
-          startClientY: e.clientY,
-          startItemX: itemRecord.x,
-          startItemY: itemRecord.y,
-          moved: false
-        };
-
-        this.activePointers.set(e.pointerId, dragState);
-        this.applyTransform(el, itemRecord.x, itemRecord.y, 1.07);
-        this.onStartDrag(itemRecord, e);
+        this.beginDrag(el, itemRecord, e, false);
       });
     }
 
@@ -73,7 +81,7 @@ window.TocaDomek = window.TocaDomek || {};
 
       const bounds = this.stageEl.getBoundingClientRect();
       const maxX = Math.max(0, bounds.width - drag.item.width);
-      const minY = 18;
+      const minY = 8;
       const maxY = Math.max(minY, bounds.height - drag.item.height + 36);
 
       const nextX = Math.min(maxX, Math.max(0, drag.startItemX + dx));

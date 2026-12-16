@@ -124,6 +124,217 @@ window.TocaDomek = window.TocaDomek || {};
   // ---------------- KATALOG MEBLI, ZABAWEK I JEDZENIA ----------------
   const ITEM_CATALOG = [
     // MEBLE
+    // NOWE MEBLE I RADIO (ETAP 4 — v0.4)
+    {
+      type: "wardrobe_cabinet",
+      category: "items",
+      label: "SZAFA",
+      width: 146,
+      height: 198,
+      isFurniture: true,
+      unique: true,
+      removable: false,
+      interactiveTap: true,
+      renderSVG: function (state) {
+        const isOpen = Boolean(state && state.isOpen);
+        const bodyG = nextUid("wc_body");
+        const doorG = nextUid("wc_door");
+        return `
+          <svg viewBox="0 0 156 212" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="${bodyG}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFF7EE"/>
+                <stop offset="100%" stop-color="#EDD9C5"/>
+              </linearGradient>
+              <linearGradient id="${doorG}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFE6EF"/>
+                <stop offset="100%" stop-color="#F7C1D4"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="78" cy="202" rx="64" ry="8" fill="rgba(90, 64, 56, 0.17)"/>
+            <!-- Nóżki szafy -->
+            <rect x="24" y="186" width="14" height="16" rx="6" fill="#CFA074" stroke="#B07D50" stroke-width="2"/>
+            <rect x="118" y="186" width="14" height="16" rx="6" fill="#CFA074" stroke="#B07D50" stroke-width="2"/>
+            <!-- Korpus szafy -->
+            <rect x="16" y="20" width="124" height="172" rx="20" fill="url(#${bodyG})" stroke="#C9AD96" stroke-width="2.5"/>
+            <!-- Górny gzyms z serduszkiem -->
+            <path d="M12 26 Q78 6 144 26 L140 34 L16 34 Z" fill="#F2C6A0" stroke="#B8865C" stroke-width="2.2" stroke-linejoin="round"/>
+            <!-- Dolna szuflada -->
+            <rect x="24" y="154" width="108" height="28" rx="9" fill="#F6E5D5" stroke="#C9AD96" stroke-width="2"/>
+            <circle cx="56" cy="168" r="4" fill="#FFE082" stroke="#D9A026" stroke-width="1.6"/>
+            <circle cx="100" cy="168" r="4" fill="#FFE082" stroke="#D9A026" stroke-width="1.6"/>
+            ${
+              isOpen
+                ? `
+                  <!-- Wnętrze otwartej szafy z ubrankami na wieszakach -->
+                  <rect x="25" y="38" width="106" height="110" rx="10" fill="#D9BFA8" stroke="#B89B82" stroke-width="2"/>
+                  <line x1="30" y1="54" x2="126" y2="54" stroke="#FFFDFB" stroke-width="4" stroke-linecap="round"/>
+                  <!-- Sukienka różowa na wieszaku -->
+                  <path d="M48 54 Q48 47 52 47" fill="none" stroke="#8C6239" stroke-width="2.2"/>
+                  <path d="M40 60 L58 60 L64 106 Q49 111 34 106 Z" fill="#FF85A2" stroke="#D94A6E" stroke-width="2"/>
+                  <!-- Bluza błękitna na wieszaku -->
+                  <path d="M84 54 Q84 47 88 47" fill="none" stroke="#8C6239" stroke-width="2.2"/>
+                  <rect x="72" y="60" width="26" height="38" rx="9" fill="#93C5FD" stroke="#4A8ED6" stroke-width="2"/>
+                  <!-- Pudełko na dole wnęki -->
+                  <rect x="96" y="118" width="28" height="24" rx="5" fill="#FFE082" stroke="#D9A026" stroke-width="1.8"/>
+                  <!-- Uchylone skrzydła drzwi po bokach -->
+                  <path d="M16 38 L4 46 L4 146 L16 148 Z" fill="url(#${doorG})" stroke="#DC8CA6" stroke-width="2.2" stroke-linejoin="round"/>
+                  <path d="M140 38 L152 46 L152 146 L140 148 Z" fill="url(#${doorG})" stroke="#DC8CA6" stroke-width="2.2" stroke-linejoin="round"/>
+                `
+                : `
+                  <!-- Zamknięte pastelowe drzwiczki -->
+                  <rect x="24" y="38" width="52" height="110" rx="10" fill="url(#${doorG})" stroke="#DC8CA6" stroke-width="2.2"/>
+                  <rect x="80" y="38" width="52" height="110" rx="10" fill="url(#${doorG})" stroke="#DC8CA6" stroke-width="2.2"/>
+                  <rect x="31" y="46" width="38" height="94" rx="7" fill="#FFF5F8" opacity="0.55"/>
+                  <rect x="87" y="46" width="38" height="94" rx="7" fill="#FFF5F8" opacity="0.55"/>
+                  <!-- Uchwyty-serduszka -->
+                  <circle cx="68" cy="94" r="4.2" fill="#FFE082" stroke="#D9A026" stroke-width="1.8"/>
+                  <circle cx="88" cy="94" r="4.2" fill="#FFE082" stroke="#D9A026" stroke-width="1.8"/>
+                `
+            }
+          </svg>
+        `;
+      }
+    },
+    {
+      type: "vanity",
+      category: "items",
+      label: "TOALETKA",
+      width: 156,
+      height: 176,
+      isFurniture: true,
+      unique: true,
+      removable: false,
+      renderSVG: function () {
+        const mirrorG = nextUid("van_mir");
+        const deskG = nextUid("van_dsk");
+        return `
+          <svg viewBox="0 0 164 184" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="${mirrorG}" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#E6F6FF"/>
+                <stop offset="50%" stop-color="#FFFFFF"/>
+                <stop offset="100%" stop-color="#CDEAFE"/>
+              </linearGradient>
+              <linearGradient id="${deskG}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFFDFB"/>
+                <stop offset="100%" stop-color="#F2E2D4"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="82" cy="175" rx="66" ry="7.5" fill="rgba(90, 64, 56, 0.16)"/>
+            <!-- Smukłe drewniane nóżki -->
+            <path d="M24 118 L35 118 L30 173 Q25 176 21 173 Z" fill="#CFA074" stroke="#B07D50" stroke-width="2.2"/>
+            <path d="M129 118 L140 118 L143 173 Q139 176 134 173 Z" fill="#CFA074" stroke="#B07D50" stroke-width="2.2"/>
+            <!-- Lustro w pastelowo-złotej ramie -->
+            <ellipse cx="82" cy="56" rx="44" ry="46" fill="#FFE082" stroke="#D9A026" stroke-width="2.4"/>
+            <ellipse cx="82" cy="56" rx="36" ry="38" fill="url(#${mirrorG})" stroke="#B8D8EE" stroke-width="2"/>
+            <!-- Połysk na tafli lustra -->
+            <line x1="64" y1="36" x2="86" y2="24" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.9"/>
+            <line x1="60" y1="48" x2="96" y2="29" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+            <!-- Flakonik perfum na blacie -->
+            <rect x="30" y="76" width="16" height="18" rx="6" fill="#FFB3CB" stroke="#D96A8A" stroke-width="1.8"/>
+            <circle cx="38" cy="72" r="4" fill="#FFE082" stroke="#D9A026" stroke-width="1.5"/>
+            <!-- Korpus biurka i szufladka -->
+            <rect x="14" y="92" width="136" height="34" rx="12" fill="url(#${deskG})" stroke="#D2BCAE" stroke-width="2.4"/>
+            <rect x="10" y="88" width="144" height="10" rx="5" fill="#FFD1E1" stroke="#DC8CA6" stroke-width="2.2"/>
+            <rect x="52" y="102" width="60" height="18" rx="7" fill="#FFF7FA" stroke="#DEC5B6" stroke-width="1.8"/>
+            <circle cx="82" cy="111" r="3.8" fill="#FFE082" stroke="#D9A026" stroke-width="1.6"/>
+          </svg>
+        `;
+      }
+    },
+    {
+      type: "chair",
+      category: "items",
+      label: "KRZESŁO",
+      width: 96,
+      height: 118,
+      isFurniture: true,
+      isSeat: true,
+      unique: false,
+      removable: true,
+      renderSVG: function () {
+        const backG = nextUid("chr_b");
+        const seatG = nextUid("chr_s");
+        return `
+          <svg viewBox="0 0 104 128" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="${backG}" cx="45%" cy="35%" r="65%">
+                <stop offset="0%" stop-color="#E5FAEE"/>
+                <stop offset="100%" stop-color="#8CE0BA"/>
+              </radialGradient>
+              <linearGradient id="${seatG}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#CFF7E3"/>
+                <stop offset="100%" stop-color="#6BD4B1"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="52" cy="120" rx="38" ry="6.5" fill="rgba(90, 64, 56, 0.16)"/>
+            <!-- Drewniane nóżki -->
+            <line x1="30" y1="84" x2="23" y2="118" stroke="#C49164" stroke-width="6.5" stroke-linecap="round"/>
+            <line x1="74" y1="84" x2="81" y2="118" stroke="#C49164" stroke-width="6.5" stroke-linecap="round"/>
+            <line x1="36" y1="84" x2="34" y2="112" stroke="#B07D50" stroke-width="5" stroke-linecap="round"/>
+            <line x1="68" y1="84" x2="70" y2="112" stroke="#B07D50" stroke-width="5" stroke-linecap="round"/>
+            <!-- Oparcie muszelkowe -->
+            <path d="M18 54 C16 18, 88 18, 86 54 C86 72, 74 80, 52 80 C30 80, 18 72, 18 54 Z"
+                  fill="url(#${backG})" stroke="#4DB892" stroke-width="2.4"/>
+            <path d="M36 28 Q38 52 42 74" fill="none" stroke="#66C7A3" stroke-width="2" opacity="0.7"/>
+            <path d="M52 24 L52 75" fill="none" stroke="#66C7A3" stroke-width="2" opacity="0.7"/>
+            <path d="M68 28 Q66 52 62 74" fill="none" stroke="#66C7A3" stroke-width="2" opacity="0.7"/>
+            <!-- Miękka poducha siedziska -->
+            <ellipse cx="52" cy="80" rx="38" ry="13" fill="url(#${seatG})" stroke="#4DB892" stroke-width="2.4"/>
+          </svg>
+        `;
+      }
+    },
+    {
+      type: "radio",
+      category: "items",
+      label: "RADIO",
+      width: 92,
+      height: 76,
+      unique: true,
+      removable: false,
+      interactiveTap: true,
+      renderSVG: function (state) {
+        const trackId = (state && state.trackId) || "kalimba";
+        const bodyG = nextUid("rad_b");
+        const dialColors = {
+          kalimba: { bg: "#FFE3EE", disc: "#FF85A2", led: "#4ADE80" },
+          musicbox: { bg: "#E3F4FF", disc: "#60A5FA", led: "#38BDF8" },
+          dance: { bg: "#FFF7CC", disc: "#F59E0B", led: "#F472B6" },
+          off: { bg: "#EFE8E2", disc: "#B8A599", led: "#9CA3AF" }
+        };
+        const pal = dialColors[trackId] || dialColors.kalimba;
+        return `
+          <svg viewBox="0 0 96 80" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="${bodyG}" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#FFE6EE"/>
+                <stop offset="100%" stop-color="#F7AEC4"/>
+              </linearGradient>
+            </defs>
+            <ellipse cx="48" cy="74" rx="36" ry="5.5" fill="rgba(90, 64, 56, 0.17)"/>
+            <!-- Antenka i uchwyt retro -->
+            <line x1="66" y1="24" x2="78" y2="8" stroke="#B89B8C" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="79" cy="7" r="3.5" fill="#FFE066" stroke="#D9A026" stroke-width="1.6"/>
+            <path d="M28 24 V17 A12 7 0 0 1 68 17 V24" fill="none" stroke="#FFFDFB" stroke-width="4.5" stroke-linecap="round"/>
+            <!-- Obudowa radia -->
+            <rect x="10" y="22" width="76" height="50" rx="16" fill="url(#${bodyG})" stroke="#D97392" stroke-width="2.5"/>
+            <!-- Dwa okrągłe głośniczki -->
+            <circle cx="25" cy="49" r="10" fill="#FFFDFB" stroke="#D97392" stroke-width="2"/>
+            <circle cx="25" cy="49" r="5.5" fill="#E6C9D2"/>
+            <circle cx="71" cy="49" r="10" fill="#FFFDFB" stroke="#D97392" stroke-width="2"/>
+            <circle cx="71" cy="49" r="5.5" fill="#E6C9D2"/>
+            <!-- Środkowe okienko z płytą / skalą stacji -->
+            <rect x="38" y="32" width="20" height="30" rx="7" fill="${pal.bg}" stroke="#D97392" stroke-width="1.8"/>
+            <circle cx="48" cy="45" r="7" fill="${pal.disc}"/>
+            <circle cx="48" cy="45" r="2.3" fill="#FFFFFF"/>
+            <!-- Lampka kontrolna stacji -->
+            <circle cx="48" cy="57" r="2.4" fill="${pal.led}"/>
+          </svg>
+        `;
+      }
+    },
     {
       type: "rug",
       category: "items",
@@ -166,8 +377,9 @@ window.TocaDomek = window.TocaDomek || {};
       type: "bed",
       category: "items",
       label: "ŁÓŻKO",
-      width: 290,
-      height: 208,
+      width: 278,
+      height: 198,
+      isFurniture: true,
       unique: true,
       removable: false,
       renderSVG: function () {
@@ -344,6 +556,96 @@ window.TocaDomek = window.TocaDomek || {};
 
     // ZABAWKI I MAGIA
     {
+      type: "book",
+      category: "toys",
+      label: "KSIĄŻKA",
+      width: 68,
+      height: 60,
+      unique: false,
+      removable: true,
+      holdable: true,
+      interactiveTap: true,
+      renderSVG: function (state) {
+        const isOpen = Boolean(state && state.isOpen);
+        if (isOpen) {
+          return `
+            <svg viewBox="0 0 76 64" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="38" cy="57" rx="28" ry="5" fill="rgba(90, 64, 56, 0.16)"/>
+              <!-- Otwarta książeczka z obrazkiem -->
+              <path d="M8 18 Q23 14 38 20 Q53 14 68 18 L68 50 Q53 46 38 52 Q23 46 8 50 Z"
+                    fill="#FF85A2" stroke="#D94A6E" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M11 16 Q24 12 38 18 L38 49 Q24 43 11 47 Z" fill="#FFFDF9" stroke="#E2D3C8" stroke-width="1.8"/>
+              <path d="M65 16 Q52 12 38 18 L38 49 Q52 43 65 47 Z" fill="#FFFDF9" stroke="#E2D3C8" stroke-width="1.8"/>
+              <line x1="16" y1="25" x2="32" y2="25" stroke="#D2BCAE" stroke-width="2" stroke-linecap="round"/>
+              <line x1="16" y1="31" x2="30" y2="31" stroke="#D2BCAE" stroke-width="2" stroke-linecap="round"/>
+              <line x1="16" y1="37" x2="28" y2="37" stroke="#D2BCAE" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="52" cy="30" r="6" fill="#FFE066"/>
+              <path d="M44 40 Q52 34 60 40" fill="none" stroke="#6BD4B1" stroke-width="3" stroke-linecap="round"/>
+            </svg>
+          `;
+        }
+        return `
+          <svg viewBox="0 0 72 64" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="36" cy="58" rx="22" ry="5" fill="rgba(90, 64, 56, 0.16)"/>
+            <rect x="16" y="10" width="42" height="46" rx="8" fill="#A78BFA" stroke="#7C5CE0" stroke-width="2.4"/>
+            <rect x="16" y="10" width="9" height="46" rx="4" fill="#8B5CF6"/>
+            <rect x="20" y="50" width="36" height="5" rx="2.5" fill="#FFFDF9"/>
+            <!-- Złota gwiazdka na okładce -->
+            <polygon points="39,20 42,27 49,28 44,33 45,40 39,36 33,40 34,33 29,28 36,27" fill="#FFE066" stroke="#D9A026" stroke-width="1.4" stroke-linejoin="round"/>
+          </svg>
+        `;
+      }
+    },
+    {
+      type: "disc_lullaby",
+      category: "toys",
+      label: "PŁYTA SNÓW",
+      width: 62,
+      height: 62,
+      unique: false,
+      removable: true,
+      holdable: true,
+      isMusicDisc: true,
+      trackId: "musicbox",
+      renderSVG: function () {
+        return `
+          <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="32" cy="59" rx="20" ry="4.5" fill="rgba(90, 64, 56, 0.16)"/>
+            <!-- Koperta i wysunięta błękitna płyta z pozytywką -->
+            <rect x="10" y="16" width="34" height="38" rx="7" fill="#C4B5FD" stroke="#8F7AE0" stroke-width="2.2"/>
+            <circle cx="38" cy="35" r="17" fill="#3B3355" stroke="#251F38" stroke-width="2"/>
+            <circle cx="38" cy="35" r="7" fill="#7DD3FC"/>
+            <circle cx="38" cy="35" r="2.2" fill="#FFFFFF"/>
+            <circle cx="22" cy="30" r="5" fill="#FEF08A"/>
+          </svg>
+        `;
+      }
+    },
+    {
+      type: "disc_dance",
+      category: "toys",
+      label: "PŁYTA TAŃCA",
+      width: 62,
+      height: 62,
+      unique: false,
+      removable: true,
+      holdable: true,
+      isMusicDisc: true,
+      trackId: "dance",
+      renderSVG: function () {
+        return `
+          <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+            <ellipse cx="32" cy="59" rx="20" ry="4.5" fill="rgba(90, 64, 56, 0.16)"/>
+            <rect x="10" y="16" width="34" height="38" rx="7" fill="#FFE082" stroke="#D9A026" stroke-width="2.2"/>
+            <circle cx="38" cy="35" r="17" fill="#3B3355" stroke="#251F38" stroke-width="2"/>
+            <circle cx="38" cy="35" r="7" fill="#FF85A2"/>
+            <circle cx="38" cy="35" r="2.2" fill="#FFFFFF"/>
+            <path d="M22 25 L25 32 L18 32 Z" fill="#FF7597"/>
+          </svg>
+        `;
+      }
+    },
+    {
       type: "gift",
       category: "toys",
       label: "PREZENT",
@@ -379,6 +681,7 @@ window.TocaDomek = window.TocaDomek || {};
     },
     {
       type: "watering_can",
+      holdable: true,
       category: "toys",
       label: "KONEWKA",
       width: 94,
@@ -410,6 +713,7 @@ window.TocaDomek = window.TocaDomek || {};
     },
     {
       type: "bear",
+      holdable: true,
       category: "toys",
       label: "KRÓLICZEK",
       width: 90,
@@ -476,6 +780,7 @@ window.TocaDomek = window.TocaDomek || {};
     },
     {
       type: "ball",
+      holdable: true,
       category: "toys",
       label: "PIŁKA",
       width: 64,
@@ -504,6 +809,7 @@ window.TocaDomek = window.TocaDomek || {};
     },
     {
       type: "camera_toy",
+      holdable: true,
       category: "toys",
       label: "APARAT",
       width: 72,
@@ -602,31 +908,103 @@ window.TocaDomek = window.TocaDomek || {};
     }
   ];
 
-  function renderRoomBackdrop(wallId, floorId, isDim) {
+  function renderRoomBackdrop(wallId, floorId, isDim, stageW, stageH, sceneScale) {
     const wall = WALL_STYLES.find((w) => w.id === wallId) || WALL_STYLES[0];
     const floor = FLOOR_STYLES.find((f) => f.id === floorId) || FLOOR_STYLES[0];
+
+    // Obliczamy przestrzeń logiczną 1:1 zgodną z proporcjami ekranu tabletu (ZERO rozciągania!)
+    const safeScale = sceneScale && sceneScale > 0 ? sceneScale : 1;
+    const vbW = Math.max(960, Math.round((stageW || 1280) / safeScale));
+    const vbH = Math.max(540, Math.round((stageH || 720) / safeScale));
+
+    // Linia podłogi na 56% wysokości sceny daje wysoką, przestronną ścianę i głęboką podłogę
+    const floorY = Math.max(340, Math.round(vbH * 0.56));
+    const trimH = 16;
+    const trimY = floorY - trimH;
+    const wainscotH = Math.min(138, Math.round(floorY * 0.33));
+    const wainscotY = trimY - wainscotH;
+
+    // Powtarzalne pionowe deseczki lamperii na całą szerokość ekranu
+    let wainscotStripes = "";
+    for (let x = 64; x < vbW; x += 76) {
+      wainscotStripes += `<line x1="${x}" y1="${wainscotY}" x2="${x}" y2="${trimY}"/>`;
+    }
+
+    // Pozycja łukowego okna po lewej stronie (skaluje się z oddechem od krawędzi)
+    const winCenterX = Math.max(230, Math.round(vbW * 0.21));
+    const winLeft = winCenterX - 82;
+    const winRight = winCenterX + 82;
+    const winBottom = Math.max(210, wainscotY - 22);
+    const winArchY = winBottom - 116;
+    const winTop = winArchY - 70;
 
     const skyFill = isDim ? "#2D2854" : "#CBEBFF";
     const celestialBody = isDim
       ? `
-        <circle cx="235" cy="112" r="22" fill="#FEF08A"/>
-        <circle cx="245" cy="105" r="18" fill="${skyFill}"/>
-        <circle cx="176" cy="96" r="3" fill="#FEF9C3"/>
-        <circle cx="272" cy="145" r="2.5" fill="#FEF9C3"/>
-        <circle cx="188" cy="156" r="2" fill="#FEF9C3"/>
+        <circle cx="${winCenterX + 14}" cy="${winArchY - 8}" r="21" fill="#FEF08A"/>
+        <circle cx="${winCenterX + 24}" cy="${winArchY - 15}" r="17" fill="${skyFill}"/>
+        <circle cx="${winCenterX - 44}" cy="${winArchY - 22}" r="3" fill="#FEF9C3"/>
+        <circle cx="${winCenterX + 46}" cy="${winArchY + 24}" r="2.5" fill="#FEF9C3"/>
+        <circle cx="${winCenterX - 32}" cy="${winArchY + 34}" r="2" fill="#FEF9C3"/>
       `
       : `
-        <circle cx="255" cy="104" r="20" fill="#FFE066" opacity="0.92"/>
-        <ellipse cx="186" cy="126" rx="26" ry="12" fill="#FFFFFF" opacity="0.94"/>
-        <ellipse cx="204" cy="122" rx="18" ry="10" fill="#FFFFFF" opacity="0.94"/>
+        <circle cx="${winCenterX + 28}" cy="${winArchY - 14}" r="19" fill="#FFE066" opacity="0.94"/>
+        <ellipse cx="${winCenterX - 34}" cy="${winArchY + 8}" rx="25" ry="11.5" fill="#FFFFFF" opacity="0.94"/>
+        <ellipse cx="${winCenterX - 16}" cy="${winArchY + 4}" rx="17" ry="9.5" fill="#FFFFFF" opacity="0.94"/>
       `;
+
+    // Girlanda świetlna na środku ściany (dopasowana w pionie zarówno w poziomie, jak i w pionie tabletu)
+    const garLeft = Math.round(vbW * 0.35);
+    const garRight = Math.round(vbW * 0.63);
+    const garMid = Math.round((garLeft + garRight) * 0.5);
+    const garTopY = Math.max(16, winTop - 88);
+    const garSagY = garTopY + 58;
+    const bulbCount = 6;
+    const bulbColors = [
+      ["#FFF099", "#E0B642"],
+      ["#FFD1E1", "#DF94AF"],
+      ["#B8F5DF", "#6AC7A6"],
+      ["#E3D9FF", "#A694E0"],
+      ["#FFF099", "#E0B642"],
+      ["#FFD1E1", "#DF94AF"]
+    ];
+    let garlandBulbs = "";
+    for (let i = 0; i < bulbCount; i++) {
+      const t = (i + 0.5) / bulbCount;
+      const bx = Math.round(garLeft + (garRight - garLeft) * t);
+      const by = Math.round((1 - t) * (1 - t) * garTopY + 2 * (1 - t) * t * garSagY + t * t * garTopY) + 5;
+      const [fillC, strokeC] = bulbColors[i % bulbColors.length];
+      garlandBulbs += `<circle cx="${bx}" cy="${by}" r="6.5" fill="${fillC}" stroke="${strokeC}" stroke-width="2"/>`;
+    }
+
+    // Dwa obrazki boho umieszczone tak, aby nie wchodziły pod kartę ZADANIE w prawym rogu
+    const artBaseX = Math.round(vbW * 0.66);
+    const artBaseY = Math.max(52, wainscotY - 166);
+
+    // Deski podłogi generowane proporcjonalnie w głąb pokoju bez rozciągania
+    let floorLines = "";
+    const plankStep = 54;
+    let rowIdx = 0;
+    for (let py = floorY + plankStep; py < vbH + plankStep; py += plankStep) {
+      if (py < vbH) {
+        floorLines += `<line x1="0" y1="${py}" x2="${vbW}" y2="${py}"/>`;
+      }
+      const prevY = py - plankStep;
+      const endY = Math.min(vbH, py);
+      const offset = (rowIdx % 3) * 140 + 180;
+      for (let jx = offset; jx < vbW - 60; jx += 360) {
+        const slant = rowIdx % 2 === 0 ? -16 : 14;
+        floorLines += `<line x1="${jx}" y1="${prevY}" x2="${jx + slant}" y2="${endY}"/>`;
+      }
+      rowIdx++;
+    }
 
     const sunbeamMarkup = isDim
       ? ""
-      : `<polygon points="135,438 315,438 410,650 65,650" fill="#FFFDF5" opacity="0.24"/>`;
+      : `<polygon points="${winLeft},${floorY} ${winRight},${floorY} ${winRight + 110},${vbH} ${Math.max(20, winLeft - 70)},${vbH}" fill="#FFFDF5" opacity="0.22"/>`;
 
     return `
-      <svg viewBox="0 0 1200 650" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <svg viewBox="0 0 ${vbW} ${vbH}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <linearGradient id="wallGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stop-color="${wall.top1}"/>
@@ -638,68 +1016,54 @@ window.TocaDomek = window.TocaDomek || {};
           </linearGradient>
         </defs>
 
-        <rect x="0" y="0" width="1200" height="285" fill="url(#wallGrad)"/>
-        <rect x="0" y="285" width="1200" height="145" fill="${wall.wainscot}"/>
-        <g stroke="${wall.stripe}" stroke-width="2.5" opacity="0.7">
-          <line x1="80" y1="285" x2="80" y2="430"/><line x1="160" y1="285" x2="160" y2="430"/>
-          <line x1="360" y1="285" x2="360" y2="430"/><line x1="440" y1="285" x2="440" y2="430"/>
-          <line x1="520" y1="285" x2="520" y2="430"/><line x1="600" y1="285" x2="600" y2="430"/>
-          <line x1="680" y1="285" x2="680" y2="430"/><line x1="760" y1="285" x2="760" y2="430"/>
-          <line x1="840" y1="285" x2="840" y2="430"/><line x1="920" y1="285" x2="920" y2="430"/>
-          <line x1="1000" y1="285" x2="1000" y2="430"/><line x1="1080" y1="285" x2="1080" y2="430"/>
+        <!-- Górna ściana i lamperia -->
+        <rect x="0" y="0" width="${vbW}" height="${wainscotY}" fill="url(#wallGrad)"/>
+        <rect x="0" y="${wainscotY}" width="${vbW}" height="${wainscotH}" fill="${wall.wainscot}"/>
+        <g stroke="${wall.stripe}" stroke-width="2.2" opacity="0.68">
+          ${wainscotStripes}
         </g>
-        <rect x="0" y="278" width="1200" height="11" fill="${wall.trim}" stroke="${wall.trimEdge}" stroke-width="2"/>
+        <rect x="0" y="${wainscotY - 5}" width="${vbW}" height="10" fill="${wall.trim}" stroke="${wall.trimEdge}" stroke-width="2"/>
 
-        <path d="M410 24 Q600 84 790 24" fill="none" stroke="#9C7E74" stroke-width="2.5"/>
-        <circle cx="455" cy="40" r="7" fill="#FFF099" stroke="#E0B642" stroke-width="2"/>
-        <circle cx="515" cy="52" r="7" fill="#FFD1E1" stroke="#DF94AF" stroke-width="2"/>
-        <circle cx="580" cy="57" r="7" fill="#B8F5DF" stroke="#6AC7A6" stroke-width="2"/>
-        <circle cx="645" cy="55" r="7" fill="#E3D9FF" stroke="#A694E0" stroke-width="2"/>
-        <circle cx="710" cy="46" r="7" fill="#FFF099" stroke="#E0B642" stroke-width="2"/>
-        <circle cx="760" cy="34" r="7" fill="#FFD1E1" stroke="#DF94AF" stroke-width="2"/>
+        <!-- Girlanda świetlna -->
+        <path d="M${garLeft} ${garTopY} Q${garMid} ${garSagY} ${garRight} ${garTopY}" fill="none" stroke="#9C7E74" stroke-width="2.3"/>
+        ${garlandBulbs}
 
+        <!-- Łukowe okno z zasłonkami (zawsze idealny łuk i okrągłe słońce/księżyc) -->
         <g>
-          <path d="M140 242 L140 120 A85 72 0 0 1 310 120 L310 242 Z"
+          <path d="M${winLeft} ${winBottom} L${winLeft} ${winArchY} A82 70 0 0 1 ${winRight} ${winArchY} L${winRight} ${winBottom} Z"
                 fill="${skyFill}" stroke="#D8C2B4" stroke-width="4"/>
           ${celestialBody}
-          <line x1="225" y1="48" x2="225" y2="242" stroke="#FFFDFB" stroke-width="5"/>
-          <line x1="140" y1="154" x2="310" y2="154" stroke="#FFFDFB" stroke-width="5"/>
-          <path d="M132 52 L175 52 Q162 150 176 242 L128 242 Q142 150 132 52 Z"
-                fill="#FFD1E0" stroke="#E09BB2" stroke-width="2.5" stroke-linejoin="round"/>
-          <path d="M318 52 L275 52 Q288 150 274 242 L322 242 Q308 150 318 52 Z"
-                fill="#FFD1E0" stroke="#E09BB2" stroke-width="2.5" stroke-linejoin="round"/>
-          <rect x="122" y="238" width="206" height="14" rx="7" fill="#FFFDFB" stroke="#D8C2B4" stroke-width="2.5"/>
+          <line x1="${winCenterX}" y1="${winTop}" x2="${winCenterX}" y2="${winBottom}" stroke="#FFFDFB" stroke-width="4.5"/>
+          <line x1="${winLeft}" y1="${winArchY + 32}" x2="${winRight}" y2="${winArchY + 32}" stroke="#FFFDFB" stroke-width="4.5"/>
+          <path d="M${winLeft - 8} ${winTop + 6} L${winLeft + 33} ${winTop + 6} Q${winLeft + 20} ${winArchY + 30} ${winLeft + 34} ${winBottom} L${winLeft - 12} ${winBottom} Q${winLeft + 2} ${winArchY + 30} ${winLeft - 8} ${winTop + 6} Z"
+                fill="#FFD1E0" stroke="#E09BB2" stroke-width="2.3" stroke-linejoin="round"/>
+          <path d="M${winRight + 8} ${winTop + 6} L${winRight - 33} ${winTop + 6} Q${winRight - 20} ${winArchY + 30} ${winRight - 34} ${winBottom} L${winRight + 12} ${winBottom} Q${winRight - 2} ${winArchY + 30} ${winRight + 8} ${winTop + 6} Z"
+                fill="#FFD1E0" stroke="#E09BB2" stroke-width="2.3" stroke-linejoin="round"/>
+          <rect x="${winLeft - 18}" y="${winBottom - 4}" width="200" height="13" rx="6.5" fill="#FFFDFB" stroke="#D8C2B4" stroke-width="2.4"/>
         </g>
 
+        <!-- Plakaty w ramkach -->
         <g>
-          <rect x="885" y="76" width="96" height="118" rx="14" fill="#FFFDFB" stroke="#D8C2B4" stroke-width="3"/>
-          <rect x="896" y="87" width="74" height="96" rx="8" fill="#FFF0F5"/>
-          <path d="M908 156 A25 25 0 0 1 958 156" fill="none" stroke="#FF85A2" stroke-width="7" stroke-linecap="round"/>
-          <path d="M916 156 A17 17 0 0 1 950 156" fill="none" stroke="#FFD166" stroke-width="6" stroke-linecap="round"/>
-          <path d="M924 156 A9 9 0 0 1 942 156" fill="none" stroke="#6BD4B1" stroke-width="5" stroke-linecap="round"/>
+          <rect x="${artBaseX}" y="${artBaseY}" width="90" height="110" rx="13" fill="#FFFDFB" stroke="#D8C2B4" stroke-width="2.8"/>
+          <rect x="${artBaseX + 10}" y="${artBaseY + 10}" width="70" height="90" rx="8" fill="#FFF0F5"/>
+          <path d="M${artBaseX + 22} ${artBaseY + 75} A23 23 0 0 1 ${artBaseX + 68} ${artBaseY + 75}" fill="none" stroke="#FF85A2" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M${artBaseX + 29} ${artBaseY + 75} A16 16 0 0 1 ${artBaseX + 61} ${artBaseY + 75}" fill="none" stroke="#FFD166" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M${artBaseX + 36} ${artBaseY + 75} A9 9 0 0 1 ${artBaseX + 54} ${artBaseY + 75}" fill="none" stroke="#6BD4B1" stroke-width="4.5" stroke-linecap="round"/>
 
-          <rect x="1002" y="96" width="84" height="98" rx="14" fill="#FFFDFB" stroke="#D8C2B4" stroke-width="3"/>
-          <rect x="1012" y="106" width="64" height="78" rx="8" fill="#EEF4FF"/>
-          <circle cx="1044" cy="142" r="16" fill="#FFE066"/>
-          <circle cx="1051" cy="136" r="13" fill="#EEF4FF"/>
+          <rect x="${artBaseX + 106}" y="${artBaseY + 18}" width="78" height="92" rx="13" fill="#FFFDFB" stroke="#D8C2B4" stroke-width="2.8"/>
+          <rect x="${artBaseX + 115}" y="${artBaseY + 27}" width="60" height="74" rx="8" fill="#EEF4FF"/>
+          <circle cx="${artBaseX + 145}" cy="${artBaseY + 62}" r="15" fill="#FFE066"/>
+          <circle cx="${artBaseX + 152}" cy="${artBaseY + 56}" r="12" fill="#EEF4FF"/>
         </g>
 
-        <rect x="0" y="420" width="1200" height="18" fill="${wall.trim}" stroke="${wall.trimEdge}" stroke-width="2.5"/>
+        <!-- Listwa przypodłogowa -->
+        <rect x="0" y="${trimY}" width="${vbW}" height="${trimH}" fill="${wall.trim}" stroke="${wall.trimEdge}" stroke-width="2.4"/>
 
-        <rect x="0" y="438" width="1200" height="212" fill="url(#floorGrad)"/>
-        <line x1="0" y1="438" x2="1200" y2="438" stroke="#C49A76" stroke-width="2.5"/>
-        <g stroke="${floor.plank}" stroke-width="2.5" opacity="0.65">
-          <line x1="0" y1="490" x2="1200" y2="490"/>
-          <line x1="0" y1="544" x2="1200" y2="544"/>
-          <line x1="0" y1="598" x2="1200" y2="598"/>
-          <line x1="250" y1="438" x2="230" y2="490"/>
-          <line x1="680" y1="438" x2="670" y2="490"/>
-          <line x1="1030" y1="438" x2="1045" y2="490"/>
-          <line x1="420" y1="490" x2="405" y2="544"/>
-          <line x1="860" y1="490" x2="875" y2="544"/>
-          <line x1="190" y1="544" x2="170" y2="598"/>
-          <line x1="610" y1="544" x2="615" y2="598"/>
-          <line x1="980" y1="544" x2="995" y2="598"/>
+        <!-- Drewniana podłoga -->
+        <rect x="0" y="${floorY}" width="${vbW}" height="${vbH - floorY}" fill="url(#floorGrad)"/>
+        <line x1="0" y1="${floorY}" x2="${vbW}" y2="${floorY}" stroke="#C49A76" stroke-width="2.4"/>
+        <g stroke="${floor.plank}" stroke-width="2.2" opacity="0.62">
+          ${floorLines}
         </g>
 
         ${sunbeamMarkup}
