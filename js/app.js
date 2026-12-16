@@ -1,18 +1,16 @@
 /* =========================================================
-   js/app.js — Główna logika gry (Etap 5.2 — v0.5.2)
+   js/app.js — Główna logika gry (Etap 5.4 — v0.5.4)
+   - Wyposażenie SALONU: 2-osobowa KANAPA dla Zosi i Mai, STOLIK,
+     POPCORN oraz TELEWIZOR przełączający 4 animowane kanały
+   - Wyposażenie KUCHNI: otwierana LODÓWKA, TOSTER i TORT
    - Górny pasek przełączania 3 pokoi: SYPIALNIA, KUCHNIA, SALON
-   - Przenoszenie postaci, kotka i przedmiotów między pokojami:
-     * Sposób A: przeciągnięcie obiektu na zakładkę pokoju u góry
-     * Sposób B: kliknięcie zakładki pokoju (budzące się / czuwające
-       bohaterki i kotek wędrują razem z graczem z rzeczami w rączce)
    - Proporcjonalne skalowanie pod tablety (sceneScale) i tła 1:1
-   - Czadowe muzyczki z szkieletowym tańcem kończyn (6 stacji)
    ========================================================= */
 
 window.TocaDomek = window.TocaDomek || {};
 
 (function (ns) {
-  const { Audio, Assets, Rooms, Characters, TouchPhysicsManager } = ns;
+  const { Audio, Assets, Rooms, KitchenAssets, LivingAssets, Characters, TouchPhysicsManager } = ns;
 
   // Wymiary referencyjne przestronnej sceny (zapewniają dużo oddechu na każdym tablecie)
   const REF_STAGE_W = 1420;
@@ -54,7 +52,12 @@ window.TocaDomek = window.TocaDomek || {};
 
   const QUEST_LIST = [
     { id: "visit_kitchen", text: "Idź z Zosią do kuchni", hintType: "room_kitchen" },
+    { id: "open_fridge", text: "Otwórz lodówkę w kuchni", hintType: "fridge" },
+    { id: "make_toast", text: "Zrób grzankę w tosterze", hintType: "toaster" },
+    { id: "blow_candles", text: "Zdmuchnij świeczki na torcie", hintType: "cake" },
     { id: "visit_living", text: "Odwiedźcie razem salon", hintType: "room_living" },
+    { id: "sit_sofa_both", text: "Posadź Zosię i Maję na kanapie", hintType: "sofa" },
+    { id: "watch_tv_cartoon", text: "Włącz bajkę w telewizorze", hintType: "tv" },
     { id: "turn_radio", text: "Zmień muzykę w radiu", hintType: "radio" },
     { id: "sit_chair", text: "Posadź postać na krześle", hintType: "chair" },
     { id: "hold_book", text: "Daj książkę do rączki", hintType: "book" },
@@ -238,7 +241,7 @@ window.TocaDomek = window.TocaDomek || {};
       questHintIcon.innerHTML = wGlasses ? wGlasses.renderIcon() : "";
     } else {
       const spec = Assets.ITEM_CATALOG.find((c) => c.type === q.hintType);
-      questHintIcon.innerHTML = spec ? spec.renderSVG({ isOn: true, trackId: "dance" }) : "";
+      questHintIcon.innerHTML = spec ? spec.renderSVG({ isOn: true, trackId: "dance", channel: 1 }) : "";
     }
   }
 
@@ -557,6 +560,9 @@ window.TocaDomek = window.TocaDomek || {};
       isGround: Boolean(spec.isGround),
       isFurniture: Boolean(spec.isFurniture),
       isSeat: Boolean(spec.isSeat),
+      seatCapacity: spec.seatCapacity || (spec.isSeat ? 1 : 0),
+      seatAnchorY: spec.seatAnchorY || 0.72,
+      seatSlotsX: spec.seatSlotsX || null,
       holdable: Boolean(spec.holdable),
       isMusicDisc: Boolean(spec.isMusicDisc),
       trackId: spec.trackId || null,
@@ -616,6 +622,42 @@ window.TocaDomek = window.TocaDomek || {};
     return record;
   }
 
+  function hasFreeSeatCapacity(seat, draggingChar) {
+    if (!seat || !seat.isSeat) return false;
+    const cap = seat.seatCapacity || 1;
+    const occupants = getCharacters().filter(
+      (other) => other !== draggingChar && other.meta.sittingOnId === seat.id
+    );
+    return occupants.length < cap;
+  }
+
+  function chooseSeatSlotIndex(seat, charItem) {
+    const cap = seat.seatCapacity || 1;
+    if (cap < 2) return 0;
+    const occupants = getCharacters().filter(
+      (other) => other !== charItem && other.meta.sittingOnId === seat.id
+    );
+    const takenSlots = new Set(occupants.map((o) => Number(o.meta.sittingSlot) || 0));
+    const charCenterX = charItem.x + charItem.width * 0.5;
+    const preferred = charCenterX < seat.x + seat.width * 0.5 ? 0 : 1;
+    if (!takenSlots.has(preferred)) return preferred;
+    return preferred === 0 ? 1 : 0;
+  }
+
+  function getSeatSlotPosition(seat, charItem, slotIndex = 0) {
+    const cap = seat.seatCapacity || 1;
+    const anchorY = seat.seatAnchorY || 0.72;
+    let anchorX = 0.5;
+    if (cap >= 2) {
+      const slots = seat.seatSlotsX || [0.32, 0.68];
+      anchorX = slots[slotIndex === 1 ? 1 : 0];
+    }
+    return {
+      x: Math.round(seat.x + seat.width * anchorX - charItem.width * 0.5),
+      y: Math.round(seat.y + seat.height * anchorY - charItem.height * 0.86)
+    };
+  }
+
   function rescaleAllItemsToViewport() {
     const { stageW, stageH, sceneScale } = computeSceneMetrics();
     renderBackdrop();
@@ -638,8 +680,9 @@ window.TocaDomek = window.TocaDomek || {};
       if (ch.meta.sittingOnId) {
         const seat = state.items.find((it) => it.id === ch.meta.sittingOnId);
         if (seat) {
-          ch.x = Math.round(seat.x + (seat.width - ch.width) * 0.5);
-          ch.y = Math.round(seat.y + seat.height * 0.72 - ch.height * 0.86);
+          const pos = getSeatSlotPosition(seat, ch, ch.meta.sittingSlot || 0);
+          ch.x = pos.x;
+          ch.y = pos.y;
           syncItemRelFromPixels(ch);
           if (ch.el) touchManager.applyTransform(ch.el, ch.x, ch.y, 1);
         }
@@ -658,6 +701,7 @@ window.TocaDomek = window.TocaDomek || {};
     getCharacters().forEach((ch) => {
       if (ch.meta.sittingOnId === item.id) {
         ch.meta.sittingOnId = null;
+        ch.meta.sittingSlot = null;
         state.looks[ch.type].isSitting = false;
         renderItemVisual(ch);
       }
@@ -747,18 +791,34 @@ window.TocaDomek = window.TocaDomek || {};
       roomBackdrop.classList.add("is-entering");
     }
 
-    if (["walls", "floors", "wardrobe", "look"].includes(state.activeTab)) {
-      renderDrawer();
-    }
+    renderDrawer();
   }
 
   // Znajdź i przenieś nieśpiące towarzyszki (Zosię, Maję) oraz nieśpiącego Kotka do wybranego pokoju
-  function bringAwakeCompanionsToRoom(targetRoomId) {
-    const arrivalSlots = {
+  function getCompanionSlotsForRoom(roomId) {
+    if (roomId === "kitchen") {
+      return {
+        zosia: { relX: 0.25, relY: 0.59 },
+        maja: { relX: 0.80, relY: 0.60 },
+        cat: { relX: 0.53, relY: 0.74 }
+      };
+    }
+    if (roomId === "living") {
+      return {
+        zosia: { relX: 0.21, relY: 0.60 },
+        maja: { relX: 0.48, relY: 0.60 },
+        cat: { relX: 0.41, relY: 0.73 }
+      };
+    }
+    return {
       zosia: { relX: 0.43, relY: 0.59 },
       maja: { relX: 0.57, relY: 0.60 },
       cat: { relX: 0.68, relY: 0.70 }
     };
+  }
+
+  function bringAwakeCompanionsToRoom(targetRoomId) {
+    const arrivalSlots = getCompanionSlotsForRoom(targetRoomId);
     const moved = [];
 
     ["zosia", "maja", "cat"].forEach((compType) => {
@@ -784,6 +844,7 @@ window.TocaDomek = window.TocaDomek || {};
       if (foundRecord.isCharacter) {
         state.looks[compType].isSitting = false;
         foundRecord.meta.sittingOnId = null;
+        foundRecord.meta.sittingSlot = null;
       }
 
       const srcItems = state.rooms[foundRoomId].items;
@@ -868,6 +929,7 @@ window.TocaDomek = window.TocaDomek || {};
       getCharacters().forEach((ch) => {
         if (ch.meta.sittingOnId === item.id) {
           ch.meta.sittingOnId = null;
+          ch.meta.sittingSlot = null;
           state.looks[ch.type].isSitting = false;
           renderItemVisual(ch);
         }
@@ -878,6 +940,7 @@ window.TocaDomek = window.TocaDomek || {};
       state.looks[item.type].isSitting = false;
       state.looks[item.type].isSleeping = false;
       item.meta.sittingOnId = null;
+      item.meta.sittingSlot = null;
     } else if (item.type === "cat") {
       item.meta.isSleeping = false;
     }
@@ -1012,6 +1075,7 @@ window.TocaDomek = window.TocaDomek || {};
       if (state.looks[item.type].isSitting) {
         state.looks[item.type].isSitting = false;
         item.meta.sittingOnId = null;
+        item.meta.sittingSlot = null;
         needsRedraw = true;
       }
       if (needsRedraw) {
@@ -1094,7 +1158,13 @@ window.TocaDomek = window.TocaDomek || {};
       state.items
         .filter((it) => it.isSeat)
         .forEach((seat) => {
-          if (seat.el) seat.el.classList.toggle("is-magnet-target", isPointInsideBox(feetX, feetY, seat, 18 * state.sceneScale));
+          const canSit = hasFreeSeatCapacity(seat, item);
+          if (seat.el) {
+            seat.el.classList.toggle(
+              "is-magnet-target",
+              canSit && isPointInsideBox(feetX, feetY, seat, 18 * state.sceneScale)
+            );
+          }
         });
     }
 
@@ -1106,6 +1176,10 @@ window.TocaDomek = window.TocaDomek || {};
         const cat = state.items.find((it) => it.type === "cat");
         if (cat && cat.el) {
           cat.el.classList.toggle("is-magnet-target", isPointInsideBox(c.x, c.y, cat, pad));
+        }
+        const openFridge = state.items.find((it) => it.type === "fridge" && it.meta.isOpen);
+        if (openFridge && openFridge.el && item.type !== "cake") {
+          openFridge.el.classList.toggle("is-magnet-target", isPointInsideBox(c.x, c.y, openFridge, pad * 0.6));
         }
       }
     }
@@ -1122,6 +1196,168 @@ window.TocaDomek = window.TocaDomek || {};
   function handleTapItem(item) {
     clearRoomDropHighlights();
     trashDropzone.classList.remove("is-visible", "is-hover");
+
+    // 1. LODÓWKA — otwiera drzwi i wyjmuje pyszny smakołyk z półki!
+    if (item.type === "fridge") {
+      item.meta.isOpen = !item.meta.isOpen;
+      renderItemVisual(item);
+
+      if (item.meta.isOpen) {
+        completeQuestIfMatches("open_fridge");
+        const foodCount = state.items.filter((it) => it.isFood).length;
+        if (foodCount < 14) {
+          const treats =
+            (KitchenAssets && KitchenAssets.FRIDGE_TREATS) ||
+            ["strawberry", "milk", "juice", "apple", "cupcake_pink"];
+          const chosen = treats[Math.floor(Math.random() * treats.length)];
+          const dropRelX = Math.min(0.88, Math.max(0.14, item.relX + 0.13 + (Math.random() - 0.5) * 0.05));
+          const dropRelY = Math.min(0.75, Math.max(0.46, item.relY + 0.16 + (Math.random() - 0.5) * 0.05));
+
+          Audio.playSparkle();
+          const treat = spawnItem(chosen, dropRelX, dropRelY);
+          if (treat && treat.el) {
+            void treat.el.offsetWidth;
+            treat.el.classList.add("boing");
+          }
+          spawnParticles(item.x + item.width * 0.72, item.y + item.height * 0.45, "★", "", 4);
+          showCharacterBubble(item, "Coś pysznego!");
+          showSpeech(`Otwarto lodówkę — na przekąskę wyskakuje: ${treat ? treat.label : "SMAKOŁYK"}!`);
+        } else {
+          Audio.playClick();
+          showCharacterBubble(item, "Pełna pyszności!");
+          showSpeech("Lodówka otwarta — w pokoju jest już mnóstwo jedzenia!");
+        }
+      } else {
+        Audio.playClick();
+        showCharacterBubble(item, "Zamknięta!");
+        showSpeech("Zamknięto lodówkę.");
+      }
+      return;
+    }
+
+    // 2. TOSTER — opieka pieczywo i po chwili wyrzuca chrupiącą GRZANKĘ!
+    if (item.type === "toaster") {
+      if (item.meta.isToasting) {
+        Audio.playClick();
+        showCharacterBubble(item, "Już się opieka...");
+        return;
+      }
+
+      Audio.playClick();
+      item.meta.isToasting = true;
+      renderItemVisual(item);
+      if (item.el) {
+        void item.el.offsetWidth;
+        item.el.classList.add("boing");
+      }
+      showCharacterBubble(item, "Opiekamy...");
+      showSpeech("Toster opieka chrupiącą grzankę...");
+
+      setTimeout(() => {
+        item.meta.isToasting = false;
+        const ownerRoomId = Rooms.ROOM_ORDER.find((rId) =>
+          state.rooms[rId].items.includes(item)
+        );
+        if (!ownerRoomId) return;
+
+        const offsetDir = Math.random() > 0.5 ? 0.055 : -0.055;
+        const toastRelX = Math.min(0.90, Math.max(0.08, (item.relX || 0.5) + offsetDir));
+        const toastRelY = Math.min(0.75, Math.max(0.20, (item.relY || 0.56) - 0.015));
+
+        if (ownerRoomId === state.currentRoomId) {
+          renderItemVisual(item);
+          if (item.el) {
+            void item.el.offsetWidth;
+            item.el.classList.add("boing");
+          }
+          Audio.playSparkle();
+          const toastItem = spawnItem("toast", toastRelX, toastRelY);
+          if (toastItem && toastItem.el) {
+            void toastItem.el.offsetWidth;
+            toastItem.el.classList.add("boing");
+          }
+          spawnParticles(item.x + item.width * 0.5, item.y + 4, "★", "note", 4);
+          showCharacterBubble(item, "Ding! Gotowe!");
+          showSpeech("Ding! Z tostera wyskoczyła ciepła, chrupiąca GRZANKA!");
+          completeQuestIfMatches("make_toast");
+        } else {
+          const silentToast = createItemRecord("toast", toastRelX, toastRelY, {});
+          if (silentToast) {
+            state.rooms[ownerRoomId].items.push(silentToast);
+          }
+        }
+      }, 1350);
+      return;
+    }
+
+    // 3. TORT URODZINOWY — zdmuchiwanie i zapalanie świeczek z życzeniem!
+    if (item.type === "cake") {
+      const currentlyLit = item.meta.candlesLit !== false;
+      item.meta.candlesLit = !currentlyLit;
+      renderItemVisual(item);
+
+      if (!item.meta.candlesLit) {
+        Audio.playSparkle();
+        spawnParticles(item.x + item.width * 0.5, item.y + 8, "✧", "note-blue", 4);
+        showCharacterBubble(item, "Pomyśl życzenie!");
+        showSpeech("Fuuu! Świeczki na torcie zdmuchnięte — pomyśl życzenie!");
+        completeQuestIfMatches("blow_candles");
+      } else {
+        Audio.playPop();
+        spawnParticles(item.x + item.width * 0.5, item.y + 8, "★", "note", 3);
+        showCharacterBubble(item, "Sto lat! ★");
+        showSpeech("Zapalono świeczki na torcie urodzinowym!");
+      }
+      return;
+    }
+
+    // 4. TELEWIZOR — przełącza 4 animowane kanały (Wyłączony -> Bajka -> Kosmos -> Koncert)
+    if (item.type === "tv") {
+      const channels =
+        (LivingAssets && LivingAssets.TV_CHANNELS) || [
+          { id: 0, name: "TV wyłączony", bubble: "TV wyłączony", speech: "Telewizor wyłączony." },
+          { id: 1, name: "Bajka o Kotku", bubble: "Bajka o Kotku!", speech: "W telewizorze leci: Bajka o Kotku!", particle: "♥", particleClass: "note-pink" },
+          { id: 2, name: "Kosmiczna Rakieta", bubble: "Kosmiczna Rakieta!", speech: "W telewizorze leci: Kosmiczna Rakieta!", particle: "✦", particleClass: "note-space" },
+          { id: 3, name: "Koncert Gwiazd", bubble: "Koncert Gwiazd!", speech: "W telewizorze leci: Koncert Gwiazd!", particle: "♫", particleClass: "note-disco" }
+        ];
+      const nextIdx = (Number(item.meta.channel || 0) + 1) % channels.length;
+      item.meta.channel = nextIdx;
+      renderItemVisual(item);
+      if (item.el) {
+        void item.el.offsetWidth;
+        item.el.classList.add("boing");
+      }
+
+      const chInfo = channels[nextIdx];
+      if (nextIdx === 0) {
+        Audio.playClick();
+        showCharacterBubble(item, chInfo.bubble);
+        showSpeech(chInfo.speech);
+      } else {
+        Audio.playSparkle();
+        spawnParticles(
+          item.x + item.width * 0.45,
+          item.y + 12,
+          chInfo.particle || "★",
+          chInfo.particleClass || "note",
+          4
+        );
+        showCharacterBubble(item, chInfo.bubble);
+        showSpeech(chInfo.speech);
+        completeQuestIfMatches("watch_tv_cartoon");
+
+        // Radosny komentarz widzów w salonie (kotka na bajce o kotku lub dziewczynek)
+        const catHere = state.items.find((it) => it.type === "cat" && !it.meta.isSleeping);
+        const awakeChars = getCharacters().filter((ch) => !state.looks[ch.type].isSleeping);
+        if (nextIdx === 1 && catHere && chInfo.catReaction) {
+          setTimeout(() => showCharacterBubble(catHere, chInfo.catReaction), 240);
+        } else if (awakeChars.length > 0 && chInfo.charReaction) {
+          const seatedViewer = awakeChars.find((ch) => state.looks[ch.type].isSitting) || awakeChars[0];
+          setTimeout(() => showCharacterBubble(seatedViewer, chInfo.charReaction), 240);
+        }
+      }
+      return;
+    }
 
     if (item.type === "radio") {
       const trackInfo = Audio.cycleTrack();
@@ -1368,6 +1604,20 @@ window.TocaDomek = window.TocaDomek || {};
         }, 1200);
         return;
       }
+
+      const openFridge = state.items.find((it) => it.type === "fridge" && it.meta.isOpen);
+      if (openFridge && item.type !== "cake" && isPointInsideBox(c.x, c.y, openFridge, pad * 0.6)) {
+        Audio.playPop();
+        const storedLabel = item.label;
+        removeItem(item);
+        if (openFridge.el) {
+          void openFridge.el.offsetWidth;
+          openFridge.el.classList.add("boing");
+        }
+        showCharacterBubble(openFridge, `Schowano: ${storedLabel}!`);
+        showSpeech(`Włożono z powrotem do lodówki: ${storedLabel}`);
+        return;
+      }
     }
 
     if (item.holdable) {
@@ -1382,28 +1632,48 @@ window.TocaDomek = window.TocaDomek || {};
       const feetX = item.x + item.width * 0.5;
       const feetY = item.y + item.height * 0.78;
 
-      const targetChair = state.items.find(
+      const targetSeat = state.items.find(
         (it) =>
           it.isSeat &&
           isPointInsideBox(feetX, feetY, it, 18 * state.sceneScale) &&
-          !getCharacters().some((other) => other !== item && other.meta.sittingOnId === it.id)
+          hasFreeSeatCapacity(it, item)
       );
 
-      if (targetChair) {
+      if (targetSeat) {
+        const slotIndex = chooseSeatSlotIndex(targetSeat, item);
+        const seatPos = getSeatSlotPosition(targetSeat, item, slotIndex);
         state.looks[item.type].isSitting = true;
         state.looks[item.type].isSleeping = false;
-        item.meta.sittingOnId = targetChair.id;
-        item.x = Math.round(targetChair.x + (targetChair.width - item.width) * 0.5);
-        item.y = Math.round(targetChair.y + targetChair.height * 0.72 - item.height * 0.86);
+        item.meta.sittingOnId = targetSeat.id;
+        item.meta.sittingSlot = slotIndex;
+        item.x = seatPos.x;
+        item.y = seatPos.y;
         syncItemRelFromPixels(item);
         touchManager.applyTransform(item.el, item.x, item.y, 1);
         renderItemVisual(item);
         syncMusicAnimations();
         updateDepthSorting();
         updateBubblesPosition();
-        showCharacterBubble(item, "Ale wygodnie!");
-        showSpeech(`${item.label} siedzi na krześle!`);
-        completeQuestIfMatches("sit_chair");
+
+        if (targetSeat.type === "sofa") {
+          const sofaOccupants = getCharacters().filter(
+            (ch) => ch.meta.sittingOnId === targetSeat.id
+          );
+          if (sofaOccupants.length >= 2) {
+            Audio.playSparkle();
+            spawnParticles(targetSeat.x + targetSeat.width * 0.5, item.y + 16, "♥", "", 4);
+            showCharacterBubble(item, "Super razem na kanapie!");
+            showSpeech("Zosia i Maja siedzą obok siebie na kanapie!");
+            completeQuestIfMatches("sit_sofa_both");
+          } else {
+            showCharacterBubble(item, "Ale miękka kanapa!");
+            showSpeech(`${item.label} siedzi na kanapie — posadź obok drugą przyjaciółkę!`);
+          }
+        } else {
+          showCharacterBubble(item, "Ale wygodnie!");
+          showSpeech(`${item.label} siedzi na krześle!`);
+          completeQuestIfMatches("sit_chair");
+        }
         return;
       }
 
@@ -1411,6 +1681,7 @@ window.TocaDomek = window.TocaDomek || {};
         state.looks[item.type].isSleeping = true;
         state.looks[item.type].isSitting = false;
         item.meta.sittingOnId = null;
+        item.meta.sittingSlot = null;
         renderItemVisual(item);
         syncMusicAnimations();
         spawnParticles(item.x + item.width * 0.7, item.y + 16, "Zzz", "zzz", 3);
@@ -1440,7 +1711,7 @@ window.TocaDomek = window.TocaDomek || {};
         syncItemRelFromPixels(item);
         touchManager.applyTransform(item.el, item.x, item.y, 1);
         renderItemVisual(item);
-        showCharacterBubble(item, "Moje krzesełko! Mrrr");
+        showCharacterBubble(item, chair.type === "sofa" ? "Miękka kanapa! Mrrr" : "Moje krzesełko! Mrrr");
         setTimeout(() => {
           item.meta.isHappy = false;
           renderItemVisual(item);
@@ -1688,7 +1959,15 @@ window.TocaDomek = window.TocaDomek || {};
         drawerScroll.appendChild(card);
       });
     } else if (state.activeTab === "items" || state.activeTab === "toys" || state.activeTab === "food") {
-      Assets.ITEM_CATALOG.filter((spec) => spec.category === state.activeTab).forEach((spec) => {
+      const sortedCatalog = Assets.ITEM_CATALOG
+        .filter((spec) => spec.category === state.activeTab)
+        .sort((a, b) => {
+          const aMatch = a.roomHint === state.currentRoomId ? 0 : 1;
+          const bMatch = b.roomHint === state.currentRoomId ? 0 : 1;
+          return aMatch - bMatch;
+        });
+
+      sortedCatalog.forEach((spec) => {
         const card = document.createElement("button");
         card.type = "button";
         card.className = "catalog-card";
@@ -1822,11 +2101,7 @@ window.TocaDomek = window.TocaDomek || {};
     if (!cfg || !roomObj) return;
 
     // Zachowaj bohaterki i kotka znajdujących się obecnie w tym pokoju
-    const companionPositions = {
-      zosia: { relX: 0.44, relY: 0.58 },
-      maja: { relX: 0.58, relY: 0.59 },
-      cat: { relX: 0.66, relY: 0.69 }
-    };
+    const companionPositions = getCompanionSlotsForRoom(roomId);
     const preservedCompanions = roomObj.items.filter(
       (it) => it.isCharacter || it.type === "cat"
     );
@@ -1841,6 +2116,7 @@ window.TocaDomek = window.TocaDomek || {};
         state.looks[comp.type].isSitting = false;
         state.looks[comp.type].isSleeping = false;
         comp.meta.sittingOnId = null;
+        comp.meta.sittingSlot = null;
       } else if (comp.type === "cat") {
         comp.meta.isSleeping = false;
         comp.meta.isHappy = false;
