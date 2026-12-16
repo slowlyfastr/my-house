@@ -5,20 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Mój Domek — Przyjaciółki i Zabawa (v0.3)</title>
+  <title>Mój Domek — Pokoje: Sypialnia, Kuchnia i Salon (v0.5.2)</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
-    <!-- Górny pasek stanu, audio i podpowiedzi -->
+    <!-- Kompaktowy górny pasek: przełącznik 3 pokoi, podpowiedzi oraz akcje -->
     <header class="top-bar">
-      <div class="room-badge" aria-label="Aktualny pokój">
-        <span class="room-badge-icon" id="roomBadgeIcon"></span>
-        <span class="room-badge-text">SYPIALNIA</span>
-      </div>
+      <nav class="room-switcher" id="roomSwitcher" aria-label="Wybór pokoju">
+        <button type="button" class="room-tab-btn active" data-room="bedroom" aria-pressed="true" title="Przejdź do sypialni">
+          <span class="room-tab-icon" id="roomIconBedroom"></span>
+          <span class="room-tab-label">SYPIALNIA</span>
+        </button>
+        <button type="button" class="room-tab-btn" data-room="kitchen" aria-pressed="false" title="Przejdź do kuchni">
+          <span class="room-tab-icon" id="roomIconKitchen"></span>
+          <span class="room-tab-label">KUCHNIA</span>
+        </button>
+        <button type="button" class="room-tab-btn" data-room="living" aria-pressed="false" title="Przejdź do salonu">
+          <span class="room-tab-icon" id="roomIconLiving"></span>
+          <span class="room-tab-label">SALON</span>
+        </button>
+      </nav>
 
       <div class="speech-banner" id="speechBanner" role="status" aria-live="polite">
-        <span class="speech-text" id="speechText">Dotknij ekranu, aby włączyć muzyczkę, i baw się z Zosią oraz Mają!</span>
+        <span class="speech-text" id="speechText">Przełączaj pokoje u góry lub przeciągnij postać i rzeczy do kuchni albo salonu!</span>
       </div>
 
       <div class="top-actions">
@@ -27,27 +37,29 @@
           <span class="btn-label" id="soundLabel">DŹWIĘK</span>
         </button>
 
-        <button type="button" class="pill-btn reset-btn" id="resetRoomBtn" title="Ułóż pokój od nowa">
+        <button type="button" class="pill-btn reset-btn" id="resetRoomBtn" title="Ułóż ten pokój od nowa">
           <span class="btn-icon" id="resetIcon"></span>
           <span class="btn-label">OD NOWA</span>
         </button>
       </div>
     </header>
 
-    <!-- Główna scena pokoju (obszar dotyku multi-touch) -->
+    <!-- Główna scena pokoju — zawsze pełna wysokość bez rozciągania przy chowaniu szuflady -->
     <main class="room-stage" id="roomStage">
       <div class="room-backdrop" id="roomBackdrop"></div>
       <div class="room-dim-overlay" id="roomDimOverlay"></div>
 
-      <!-- Opcjonalna mini-karta zabawy wspierająca naukę czytania -->
+      <!-- Opcjonalna mini-karta zabawy wspierająca naukę czytania (z możliwością zwinięcia) -->
       <aside class="quest-card" id="questCard" aria-label="Mini-zadanie do czytania">
         <div class="quest-header">
-          <span class="quest-badge">ZADANIE</span>
+          <button type="button" class="quest-badge-btn" id="questCollapseBtn" title="Zwiń lub rozwiń zadanie">
+            <span class="quest-badge">★ ZADANIE</span>
+          </button>
           <button type="button" class="quest-skip-btn" id="questSkipBtn" title="Inne zadanie">↻</button>
         </div>
-        <div class="quest-body">
+        <div class="quest-body" id="questBody">
           <div class="quest-hint-icon" id="questHintIcon"></div>
-          <div class="quest-text" id="questText">Zosia chce zjeść jabłko</div>
+          <div class="quest-text" id="questText">Idź z Zosią do kuchni</div>
         </div>
       </aside>
 
@@ -57,17 +69,18 @@
       <!-- Warstwa na dymki dialogowe bezpośrednio nad postaciami -->
       <div class="bubbles-layer" id="bubblesLayer"></div>
 
-      <!-- Warstwa na efekty cząsteczkowe (serduszka, gwiazdki, Zzz, kropelki) -->
+      <!-- Warstwa na efekty cząsteczkowe (serduszka, gwiazdki, Zzz, nutki) -->
       <div class="fx-layer" id="fxLayer"></div>
+
+      <!-- Pływający przycisk otwierania katalogu, gdy szuflada jest całkowicie schowana -->
+      <button type="button" class="floating-catalog-btn" id="floatingCatalogBtn" aria-label="Otwórz szafę i katalog">
+        <span class="floating-catalog-arrow">▲</span>
+        <span>SZAFA I MEBLE</span>
+      </button>
     </main>
 
-    <!-- Dolna wysuwana szuflada (Szafa, Wygląd, Meble, Zabawki, Jedzenie, Ściany, Podłoga) -->
+    <!-- Pływająca dolna szuflada (nie kurczy i nie rozciąga pokoju!) -->
     <section class="drawer" id="drawer" aria-label="Szafa i katalog pokoju">
-      <div class="trash-dropzone" id="trashDropzone" aria-hidden="true">
-        <span class="trash-icon" id="trashIcon"></span>
-        <span class="trash-label">SCHOWAJ PRZEDMIOT</span>
-      </div>
-
       <div class="drawer-header">
         <div class="drawer-tabs" role="tablist">
           <button type="button" class="tab-btn active" data-tab="wardrobe" role="tab" aria-selected="true">
@@ -110,6 +123,12 @@
         <div class="drawer-scroll" id="drawerScroll"></div>
       </div>
     </section>
+
+    <!-- Globalna strefa usuwania dodanych przedmiotów (działa przy otwartej i schowanej szufladzie) -->
+    <div class="trash-dropzone" id="trashDropzone" aria-hidden="true">
+      <span class="trash-icon" id="trashIcon"></span>
+      <span class="trash-label">SCHOWAJ PRZEDMIOT</span>
+    </div>
   </div>
 
   <!-- Latający element przy przeciąganiu ubrania z szafy na Zosię lub Maję -->
@@ -117,6 +136,7 @@
 
   <script src="js/audio.js"></script>
   <script src="js/assets.js"></script>
+  <script src="js/rooms.js"></script>
   <script src="js/characters.js"></script>
   <script src="js/touch.js"></script>
   <script src="js/app.js"></script>
