@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Mój Domek — Przyjaciółki i Zabawa (v0.3)</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Górny pasek stanu, audio i podpowiedzi -->
+    <header class="top-bar">
+      <div class="room-badge" aria-label="Aktualny pokój">
+        <span class="room-badge-icon" id="roomBadgeIcon"></span>
+        <span class="room-badge-text">SYPIALNIA</span>
+      </div>
+
+      <div class="speech-banner" id="speechBanner" role="status" aria-live="polite">
+        <span class="speech-text" id="speechText">Dotknij ekranu, aby włączyć muzyczkę, i baw się z Zosią oraz Mają!</span>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="pill-btn sound-btn" id="soundToggleBtn" title="Włącz lub wycisz dźwięk" aria-pressed="true">
+          <span class="btn-icon" id="soundIcon"></span>
+          <span class="btn-label" id="soundLabel">DŹWIĘK</span>
+        </button>
+
+        <button type="button" class="pill-btn reset-btn" id="resetRoomBtn" title="Ułóż pokój od nowa">
+          <span class="btn-icon" id="resetIcon"></span>
+          <span class="btn-label">OD NOWA</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Główna scena pokoju (obszar dotyku multi-touch) -->
+    <main class="room-stage" id="roomStage">
+      <div class="room-backdrop" id="roomBackdrop"></div>
+      <div class="room-dim-overlay" id="roomDimOverlay"></div>
+
+      <!-- Opcjonalna mini-karta zabawy wspierająca naukę czytania -->
+      <aside class="quest-card" id="questCard" aria-label="Mini-zadanie do czytania">
+        <div class="quest-header">
+          <span class="quest-badge">ZADANIE</span>
+          <button type="button" class="quest-skip-btn" id="questSkipBtn" title="Inne zadanie">↻</button>
+        </div>
+        <div class="quest-body">
+          <div class="quest-hint-icon" id="questHintIcon"></div>
+          <div class="quest-text" id="questText">Zosia chce zjeść jabłko</div>
+        </div>
+      </aside>
+
+      <!-- Warstwa na interaktywne meble, Zosię, Maję, kotka i przedmioty -->
+      <div class="items-layer" id="itemsLayer"></div>
+
+      <!-- Warstwa na dymki dialogowe bezpośrednio nad postaciami -->
+      <div class="bubbles-layer" id="bubblesLayer"></div>
+
+      <!-- Warstwa na efekty cząsteczkowe (serduszka, gwiazdki, Zzz, kropelki) -->
+      <div class="fx-layer" id="fxLayer"></div>
+    </main>
+
+    <!-- Dolna wysuwana szuflada (Szafa, Wygląd, Meble, Zabawki, Jedzenie, Ściany, Podłoga) -->
+    <section class="drawer" id="drawer" aria-label="Szafa i katalog pokoju">
+      <div class="trash-dropzone" id="trashDropzone" aria-hidden="true">
+        <span class="trash-icon" id="trashIcon"></span>
+        <span class="trash-label">SCHOWAJ PRZEDMIOT</span>
+      </div>
+
+      <div class="drawer-header">
+        <div class="drawer-tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="wardrobe" role="tab" aria-selected="true">
+            <span class="tab-icon" id="tabIconWardrobe"></span>
+            <span>SZAFA</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="look" role="tab" aria-selected="false">
+            <span class="tab-icon" id="tabIconLook"></span>
+            <span>WYGLĄD</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="items" role="tab" aria-selected="false">
+            <span class="tab-icon" id="tabIconItems"></span>
+            <span>MEBLE</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="toys" role="tab" aria-selected="false">
+            <span class="tab-icon" id="tabIconToys"></span>
+            <span>ZABAWKI</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="food" role="tab" aria-selected="false">
+            <span class="tab-icon" id="tabIconFood"></span>
+            <span>JEDZENIE</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="walls" role="tab" aria-selected="false">
+            <span class="tab-icon" id="tabIconWalls"></span>
+            <span>ŚCIANY</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="floors" role="tab" aria-selected="false">
+            <span class="tab-icon" id="tabIconFloors"></span>
+            <span>PODŁOGA</span>
+          </button>
+        </div>
+
+        <button type="button" class="drawer-toggle-btn" id="drawerToggleBtn" aria-expanded="true">
+          <span id="drawerToggleLabel">SCHOWAJ</span>
+          <span class="toggle-arrow" id="drawerToggleArrow">▼</span>
+        </button>
+      </div>
+
+      <div class="drawer-body" id="drawerBody">
+        <div class="drawer-scroll" id="drawerScroll"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Latający element przy przeciąganiu ubrania z szafy na Zosię lub Maję -->
+  <div class="wardrobe-drag-ghost" id="wardrobeDragGhost"></div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/touch.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
