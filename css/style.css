@@ -1,5 +1,5 @@
 /* =========================================================
-   MÓJ DOMEK — Styl Animal Crossing / Wii Mii 3D (v0.5.2)
+   MÓJ DOMEK — Styl Animal Crossing / Wii Mii 3D (v0.5.4)
    Zoptymalizowane, proporcjonalne skalowanie pod tablety:
    dużo oddechu w pokoju, zero rozciągania tła i pływający dok.
    ========================================================= */
@@ -1729,4 +1729,89 @@ body {
   .pill-btn .btn-label {
     display: none;
   }
+}
+
+
+/* =========================================================
+   ETAP 5.4 (v0.5.4): ANIMOWANE KANAŁY TELEWIZORA W SALONIE
+   ========================================================= */
+
+@keyframes tvCartoonBob {
+  0%, 100% {
+    transform: translateY(1.5px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes tvHeartsFloat {
+  0%, 100% {
+    transform: translate(0px, 2px);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translate(2px, -5px);
+    opacity: 1;
+  }
+}
+
+@keyframes tvStarsTwinkle {
+  0%, 100% {
+    opacity: 0.38;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes tvRocketFly {
+  0%, 100% {
+    transform: translate(-5px, 4px);
+  }
+  50% {
+    transform: translate(6px, -5px);
+  }
+}
+
+@keyframes tvStageBeams {
+  0%, 100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes tvConcertNotes {
+  0%, 100% {
+    transform: translateY(2px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.tv-anim-bob {
+  animation: tvCartoonBob 1.1s ease-in-out infinite;
+}
+
+.tv-anim-float {
+  animation: tvHeartsFloat 1.5s ease-in-out infinite;
+}
+
+.tv-anim-twinkle {
+  animation: tvStarsTwinkle 1.2s ease-in-out infinite;
+}
+
+.tv-anim-rocket {
+  animation: tvRocketFly 1.8s ease-in-out infinite;
+}
+
+.tv-anim-pulse {
+  animation: tvStageBeams 0.85s ease-in-out infinite;
+}
+
+.tv-anim-notes {
+  animation: tvConcertNotes 0.75s ease-in-out infinite;
 }
