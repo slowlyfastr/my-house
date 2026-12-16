@@ -1,16 +1,16 @@
 /* =========================================================
-   js/app.js — Główna logika gry (Etap 5.4 — v0.5.4)
-   - Wyposażenie SALONU: 2-osobowa KANAPA dla Zosi i Mai, STOLIK,
-     POPCORN oraz TELEWIZOR przełączający 4 animowane kanały
-   - Wyposażenie KUCHNI: otwierana LODÓWKA, TOSTER i TORT
-   - Górny pasek przełączania 3 pokoi: SYPIALNIA, KUCHNIA, SALON
-   - Proporcjonalne skalowanie pod tablety (sceneScale) i tła 1:1
+   js/app.js — Główna logika gry (Etap 6.1 — v0.6.1)
+   - Lokalny automatyczny zapis i odczyt stanu domku (js/storage.js):
+     wszystkie 3 pokoje, stylizacje Zosi i Mai, rzeczy w rączce,
+     stacja w radiu, kanał TV, świeczki na torcie i postęp zadań
+   - Przytrzymanie przycisku OD NOWA (~1 s) resetuje cały domek
+   - Pełne wyposażenie Sypialni, Kuchni oraz Salonu
    ========================================================= */
 
 window.TocaDomek = window.TocaDomek || {};
 
 (function (ns) {
-  const { Audio, Assets, Rooms, KitchenAssets, LivingAssets, Characters, TouchPhysicsManager } = ns;
+  const { Audio, Assets, Rooms, KitchenAssets, LivingAssets, Characters, TouchPhysicsManager, Storage } = ns;
 
   // Wymiary referencyjne przestronnej sceny (zapewniają dużo oddechu na każdym tablecie)
   const REF_STAGE_W = 1420;
@@ -142,6 +142,18 @@ window.TocaDomek = window.TocaDomek || {};
     state.isDim = activeRoom.isDim;
   }
 
+  function persistHouseSoon() {
+    if (Storage && typeof Storage.scheduleSave === "function") {
+      Storage.scheduleSave(state, Audio);
+    }
+  }
+
+  function persistHouseNow() {
+    if (Storage && typeof Storage.saveNow === "function") {
+      Storage.saveNow(state, Audio);
+    }
+  }
+
   // Obliczanie jednolitej skali sceny na podstawie wymiarów ekranu tabletu
   function computeSceneMetrics() {
     const rect = roomStage.getBoundingClientRect();
@@ -260,6 +272,7 @@ window.TocaDomek = window.TocaDomek || {};
       questCard.classList.remove("is-complete");
       state.questIndex = (state.questIndex + 1) % QUEST_LIST.length;
       renderQuestCard();
+      persistHouseSoon();
     }, 1500);
   }
 
@@ -463,6 +476,7 @@ window.TocaDomek = window.TocaDomek || {};
       const relY = (e.clientY - stageRect.top) / stageH;
 
       const spawned = spawnItem(held.type, relX, relY, held.meta || {});
+      persistHouseSoon();
       if (spawned && spawned.el) {
         touchManager.beginDrag(spawned.el, spawned, e, false);
       }
@@ -537,26 +551,35 @@ window.TocaDomek = window.TocaDomek || {};
     return Assets.ITEM_CATALOG.find((c) => c.type === type) || null;
   }
 
-  function createItemRecord(type, relX, relY, meta = {}) {
+  function createItemRecord(type, relX, relY, meta = {}, forcedId = null) {
     const spec = getSpecForType(type);
     if (!spec) return null;
+
+    const safeRelX = Math.max(0.02, Math.min(0.98, Number.isFinite(Number(relX)) ? Number(relX) : 0.5));
+    const safeRelY = Math.max(0.05, Math.min(0.98, Number.isFinite(Number(relY)) ? Number(relY) : 0.65));
 
     const { stageW, stageH, sceneScale } = computeSceneMetrics();
     const scaledW = Math.round(spec.width * sceneScale);
     const scaledH = Math.round(spec.height * sceneScale);
-    const x = Math.max(8, Math.min(stageW - scaledW - 8, relX * stageW - scaledW * 0.5));
-    const y = Math.max(12, Math.min(stageH - scaledH - 4, relY * stageH - scaledH * 0.5));
+    const x = Math.max(8, Math.min(stageW - scaledW - 8, safeRelX * stageW - scaledW * 0.5));
+    const y = Math.max(12, Math.min(stageH - scaledH - 4, safeRelY * stageH - scaledH * 0.5));
+
+    const hasForcedId = typeof forcedId === "number" && Number.isFinite(forcedId) && forcedId > 0;
+    const assignedId = hasForcedId ? Math.floor(forcedId) : state.nextId++;
+    if (assignedId >= state.nextId) {
+      state.nextId = assignedId + 1;
+    }
 
     const record = {
-      id: state.nextId++,
+      id: assignedId,
       type: spec.type,
       label: spec.label,
       baseWidth: spec.width,
       baseHeight: spec.height,
       width: scaledW,
       height: scaledH,
-      relX: Math.max(0.02, Math.min(0.98, (x + scaledW * 0.5) / stageW)),
-      relY: Math.max(0.05, Math.min(0.98, (y + scaledH * 0.5) / stageH)),
+      relX: safeRelX,
+      relY: safeRelY,
       isGround: Boolean(spec.isGround),
       isFurniture: Boolean(spec.isFurniture),
       isSeat: Boolean(spec.isSeat),
@@ -884,6 +907,7 @@ window.TocaDomek = window.TocaDomek || {};
         showCharacterBubble(summoned[0], "Już jesteśmy!");
         showSpeech(`Przyjaciele przyszli do pokoju: ${cfg.label}!`);
         checkRoomVisitQuests();
+        persistHouseSoon();
       } else {
         Audio.playClick();
         showSpeech(`Jesteś w pokoju: ${cfg.label}`);
@@ -918,6 +942,7 @@ window.TocaDomek = window.TocaDomek || {};
 
     showSpeech(`Pokój: ${cfg.label}`);
     checkRoomVisitQuests();
+    persistHouseSoon();
   }
 
   function moveDraggedItemToRoom(item, targetRoomId) {
@@ -1286,6 +1311,7 @@ window.TocaDomek = window.TocaDomek || {};
             state.rooms[ownerRoomId].items.push(silentToast);
           }
         }
+        persistHouseSoon();
       }, 1350);
       return;
     }
@@ -1770,6 +1796,7 @@ window.TocaDomek = window.TocaDomek || {};
     updateSelectedCharacterHighlight();
     renderDrawer();
     showSpeech(`${charKey === "zosia" ? "Zosia" : "Maja"} ma teraz: ${wItem.label}`);
+    persistHouseSoon();
   }
 
   function bindWardrobeCardInteraction(card, wItem) {
@@ -1850,6 +1877,14 @@ window.TocaDomek = window.TocaDomek || {};
   }
 
   // ---------------- RENDEROWANIE SZUFLADY ----------------
+  function syncDrawerTabsUI() {
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      const isAct = b.dataset.tab === state.activeTab;
+      b.classList.toggle("active", isAct);
+      b.setAttribute("aria-selected", String(isAct));
+    });
+  }
+
   function setDrawerCollapsed(collapsed) {
     state.drawerCollapsed = Boolean(collapsed);
     drawer.classList.toggle("is-collapsed", state.drawerCollapsed);
@@ -1892,6 +1927,7 @@ window.TocaDomek = window.TocaDomek || {};
           updateSelectedCharacterHighlight();
           renderDrawer();
           showSpeech(`Wybrano postać: ${label}`);
+          persistHouseSoon();
         });
         drawerScroll.appendChild(card);
       });
@@ -1985,6 +2021,7 @@ window.TocaDomek = window.TocaDomek || {};
             spawned.el.classList.add("boing");
           }
           showSpeech(`Dodano: ${spec.label}`);
+          persistHouseSoon();
         });
         drawerScroll.appendChild(card);
       });
@@ -2004,6 +2041,7 @@ window.TocaDomek = window.TocaDomek || {};
           renderBackdrop();
           renderDrawer();
           showSpeech(`Ściana (${Rooms.ROOM_CONFIGS[state.currentRoomId].label}): ${wall.label}`);
+          persistHouseSoon();
         });
         drawerScroll.appendChild(card);
       });
@@ -2023,6 +2061,7 @@ window.TocaDomek = window.TocaDomek || {};
           renderBackdrop();
           renderDrawer();
           showSpeech(`Podłoga (${Rooms.ROOM_CONFIGS[state.currentRoomId].label}): ${floor.label}`);
+          persistHouseSoon();
         });
         drawerScroll.appendChild(card);
       });
@@ -2039,6 +2078,7 @@ window.TocaDomek = window.TocaDomek || {};
     }
     renderDrawer();
     showSpeech(message);
+    persistHouseSoon();
   }
 
   function buildRoomDefaultItems(roomId) {
@@ -2130,7 +2170,158 @@ window.TocaDomek = window.TocaDomek || {};
 
     mountActiveRoomItems(true);
     renderDrawer();
+    persistHouseNow();
     showSpeech(`${cfg.label}: pokój ułożony od nowa!`);
+  }
+
+  function resetEntireHouse() {
+    if (Storage && typeof Storage.clearSave === "function") {
+      Storage.clearSave();
+    }
+    state.activeTab = "wardrobe";
+    state.questCollapsed = false;
+    state.questIndex = 0;
+    Audio.currentTrackId = "kalimba";
+    if (!Audio.muted && Audio.bgmTimer) {
+      Audio.setTrack("kalimba");
+    }
+    setupDefaultHouse();
+    syncDrawerTabsUI();
+    setDrawerCollapsed(false);
+    renderDrawer();
+    persistHouseNow();
+    showSpeech("Cały domek i szafa zostały ułożone od nowa!");
+  }
+
+  function hydrateHouseFromSave(savedData) {
+    if (!savedData) return false;
+
+    clearAllBubbles();
+    itemsLayer.innerHTML = "";
+    fxLayer.innerHTML = "";
+
+    Audio.muted = Boolean(savedData.audio && savedData.audio.muted);
+    Audio.currentTrackId = (savedData.audio && savedData.audio.trackId) || "kalimba";
+
+    state.currentRoomId = savedData.currentRoomId || "bedroom";
+    state.selectedCharType = savedData.selectedCharType === "maja" ? "maja" : "zosia";
+    state.activeTab = savedData.activeTab || "wardrobe";
+    state.drawerCollapsed = Boolean(savedData.drawerCollapsed);
+    state.questCollapsed = Boolean(savedData.questCollapsed);
+    state.questIndex = (savedData.questIndex || 0) % QUEST_LIST.length;
+    state.nextId = Math.max(1, savedData.nextId || 1);
+
+    state.looks = {
+      zosia: { ...savedData.looks.zosia, isEating: false },
+      maja: { ...savedData.looks.maja, isEating: false }
+    };
+    state.heldItems = {
+      zosia: savedData.heldItems.zosia || null,
+      maja: savedData.heldItems.maja || null
+    };
+    state.looks.zosia.hasHeldItem = Boolean(state.heldItems.zosia);
+    state.looks.maja.hasHeldItem = Boolean(state.heldItems.maja);
+
+    Rooms.ROOM_ORDER.forEach((rId) => {
+      const cfg = Rooms.ROOM_CONFIGS[rId];
+      const savedRoom = savedData.rooms && savedData.rooms[rId];
+      if (!savedRoom) {
+        state.rooms[rId] = {
+          wallId: cfg.defaultWall,
+          floorId: cfg.defaultFloor,
+          isDim: cfg.defaultDim,
+          items: buildRoomDefaultItems(rId)
+        };
+        return;
+      }
+
+      const hydratedItems = [];
+      savedRoom.items.forEach((entry) => {
+        const meta = { ...(entry.meta || {}) };
+        if (entry.type === "radio") meta.trackId = Audio.currentTrackId;
+        if (entry.type === "lamp") meta.isOn = Boolean(savedRoom.isDim);
+        const rec = createItemRecord(entry.type, entry.relX, entry.relY, meta, entry.id);
+        if (rec) hydratedItems.push(rec);
+      });
+
+      state.rooms[rId] = {
+        wallId: savedRoom.wallId,
+        floorId: savedRoom.floorId,
+        isDim: Boolean(savedRoom.isDim),
+        items: hydratedItems
+      };
+    });
+
+    // Gwarancja obecności Zosi, Mai oraz Kotka w domku
+    const fallbackSlots = getCompanionSlotsForRoom(state.currentRoomId);
+    ["zosia", "maja", "cat"].forEach((compType) => {
+      const existsSomewhere = Rooms.ROOM_ORDER.some((rId) =>
+        state.rooms[rId].items.some((it) => it.type === compType)
+      );
+      if (!existsSomewhere) {
+        const slot = fallbackSlots[compType];
+        const meta = compType === "cat" ? { isSleeping: false, isHappy: false } : {};
+        const rec = createItemRecord(compType, slot.relX, slot.relY, meta);
+        if (rec) state.rooms[state.currentRoomId].items.push(rec);
+      }
+    });
+
+    // Walidacja powiązań siedzenia na krześle/kanapie (z ochroną przed kolizją slotów) oraz spania w łóżku
+    const occupiedSeatSlots = new Map();
+    ["zosia", "maja"].forEach((charKey) => {
+      let ownerRoom = null;
+      let charRec = null;
+      for (const rId of Rooms.ROOM_ORDER) {
+        const found = state.rooms[rId].items.find((it) => it.type === charKey);
+        if (found) {
+          ownerRoom = state.rooms[rId];
+          charRec = found;
+          break;
+        }
+      }
+      if (!charRec || !ownerRoom) return;
+
+      const seatId = charRec.meta.sittingOnId;
+      const seatItem =
+        typeof seatId === "number"
+          ? ownerRoom.items.find((it) => it.id === seatId && it.isSeat)
+          : null;
+
+      if (seatItem) {
+        const cap = seatItem.seatCapacity || 1;
+        const usedSlots = occupiedSeatSlots.get(seatItem.id) || new Set();
+        if (usedSlots.size < cap) {
+          let desiredSlot = cap >= 2 ? (charRec.meta.sittingSlot === 1 ? 1 : 0) : 0;
+          if (usedSlots.has(desiredSlot)) {
+            desiredSlot = desiredSlot === 0 ? 1 : 0;
+          }
+          usedSlots.add(desiredSlot);
+          occupiedSeatSlots.set(seatItem.id, usedSlots);
+          charRec.meta.sittingSlot = desiredSlot;
+          state.looks[charKey].isSitting = true;
+          state.looks[charKey].isSleeping = false;
+        } else {
+          charRec.meta.sittingOnId = null;
+          charRec.meta.sittingSlot = null;
+          state.looks[charKey].isSitting = false;
+        }
+      } else {
+        charRec.meta.sittingOnId = null;
+        charRec.meta.sittingSlot = null;
+        state.looks[charKey].isSitting = false;
+      }
+
+      if (state.looks[charKey].isSleeping && !ownerRoom.items.some((it) => it.type === "bed")) {
+        state.looks[charKey].isSleeping = false;
+      }
+    });
+
+    updateSoundButtonUI();
+    syncDrawerTabsUI();
+    setDrawerCollapsed(state.drawerCollapsed);
+    renderQuestCard();
+    mountActiveRoomItems(false);
+    return true;
   }
 
   function updateSoundButtonUI() {
@@ -2177,12 +2368,14 @@ window.TocaDomek = window.TocaDomek || {};
       Audio.toggleMute();
       updateSoundButtonUI();
       if (!Audio.muted) Audio.playClick();
+      persistHouseSoon();
     });
 
     questCollapseBtn.addEventListener("click", () => {
       Audio.playClick();
       state.questCollapsed = !state.questCollapsed;
       questCard.classList.toggle("is-collapsed", state.questCollapsed);
+      persistHouseSoon();
     });
 
     questSkipBtn.addEventListener("click", () => {
@@ -2192,34 +2385,59 @@ window.TocaDomek = window.TocaDomek || {};
       }
       state.questIndex = (state.questIndex + 1) % QUEST_LIST.length;
       renderQuestCard();
+      persistHouseSoon();
     });
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         Audio.playClick();
-        document.querySelectorAll(".tab-btn").forEach((b) => {
-          b.classList.remove("active");
-          b.setAttribute("aria-selected", "false");
-        });
-        btn.classList.add("active");
-        btn.setAttribute("aria-selected", "true");
         state.activeTab = btn.dataset.tab;
+        syncDrawerTabsUI();
         setDrawerCollapsed(false);
         renderDrawer();
+        persistHouseSoon();
       });
     });
 
     drawerToggleBtn.addEventListener("click", () => {
       Audio.playClick();
       setDrawerCollapsed(!state.drawerCollapsed);
+      persistHouseSoon();
     });
 
     floatingCatalogBtn.addEventListener("click", () => {
       Audio.playClick();
       setDrawerCollapsed(false);
+      persistHouseSoon();
     });
 
+    // Krótkie kliknięcie OD NOWA resetuje aktywny pokój; przytrzymanie (~1 s) resetuje cały domek
+    let resetHoldTimer = null;
+    let resetLongPressFired = false;
+
+    resetRoomBtn.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      resetLongPressFired = false;
+      clearTimeout(resetHoldTimer);
+      resetHoldTimer = setTimeout(() => {
+        resetLongPressFired = true;
+        Audio.playSparkle();
+        resetEntireHouse();
+      }, 950);
+    });
+
+    const cancelResetHold = () => {
+      clearTimeout(resetHoldTimer);
+    };
+    resetRoomBtn.addEventListener("pointerup", cancelResetHold);
+    resetRoomBtn.addEventListener("pointercancel", cancelResetHold);
+    resetRoomBtn.addEventListener("pointerleave", cancelResetHold);
+
     resetRoomBtn.addEventListener("click", () => {
+      if (resetLongPressFired) {
+        resetLongPressFired = false;
+        return;
+      }
       Audio.playClick();
       resetCurrentRoom();
     });
@@ -2232,6 +2450,14 @@ window.TocaDomek = window.TocaDomek || {};
       },
       { once: true }
     );
+
+    // Natychmiastowy zapis przy chowaniu karty / zamykaniu przeglądarki na tablecie
+    window.addEventListener("pagehide", persistHouseNow);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        persistHouseNow();
+      }
+    });
 
     if (ambientFxTimer) clearInterval(ambientFxTimer);
     ambientFxTimer = setInterval(() => {
@@ -2263,14 +2489,35 @@ window.TocaDomek = window.TocaDomek || {};
   function bootstrap() {
     touchManager = new TouchPhysicsManager(roomStage, {
       onStartDrag: handleStartDrag,
-      onTapItem: handleTapItem,
-      onDropItem: handleDropItem,
+      onTapItem: (item, e) => {
+        handleTapItem(item, e);
+        persistHouseSoon();
+      },
+      onDropItem: (item, e) => {
+        handleDropItem(item, e);
+        persistHouseSoon();
+      },
       onMoveItem: handleMoveItem
     });
 
     initUI();
-    setupDefaultHouse();
-    renderDrawer();
+
+    const savedData =
+      Storage && typeof Storage.loadSave === "function"
+        ? Storage.loadSave({
+            zosiaLook: DEFAULT_ZOSIA_LOOK,
+            majaLook: DEFAULT_MAJA_LOOK
+          })
+        : null;
+
+    if (savedData && hydrateHouseFromSave(savedData)) {
+      renderDrawer();
+      showSpeech("Witaj z powrotem! Twój domek i stylizacje czekają na zabawę!");
+    } else {
+      setupDefaultHouse();
+      renderDrawer();
+      persistHouseNow();
+    }
   }
 
   if (document.readyState === "loading") {
